@@ -21,9 +21,7 @@
 
 | Before triage | After one instruction: *"Triage all open alerts in the SIEM."* |
 |---|---|
-| ![Before](<img width="856" height="187" alt="Screenshot 2026-12-22 142107" src="https://github.com/user-attachments/assets/37ef79cb-020b-44f5-b6ef-97c09f1e5fb0" />
-) | ![After](<img width="857" height="322" alt="Screenshot 2026-12-22 123830" src="https://github.com/user-attachments/assets/bb46fe20-127a-4965-9a28-b2760cafc5e3" />
-) |
+| (<img width="856" height="187" alt="Screenshot 2026-12-22 142107" src="https://github.com/user-attachments/assets/37ef79cb-020b-44f5-b6ef-97c09f1e5fb0" />) | (<img width="857" height="322" alt="Screenshot 2026-12-22 123830" src="https://github.com/user-attachments/assets/bb46fe20-127a-4965-9a28-b2760cafc5e3" />) |
 
 ---
 
