@@ -1,3 +1,5 @@
+# 🛡️ Agentic AI SOC Analyst
+
 ### An AI agent that triages SIEM alerts like a Tier-1 analyst: it investigates, decides from evidence, documents, and escalates what it can't prove.
 
 ![n8n](https://img.shields.io/badge/n8n-3.4.2-EA4B71?logo=n8n&logoColor=white)
@@ -15,7 +17,7 @@
 - **What it is:** a bounded AI agent (n8n + Google Gemini + a custom Python MCP server) that works a SIEM alert queue end to end: **triage → enrichment → verdict → SIEM update → incident report**.
 - **What it handles:** two playbooks. **Phishing** (VirusTotal + urlscan.io sandbox) and **identity attacks** (auth-log + asset correlation detecting **password spraying → account compromise**).
 - **Result:** **3/3 alerts triaged correctly** against a manually established ground truth, including two alerts with the *same title* that got **opposite verdicts** because of the evidence.
-- **The part that matters most:** when its evidence tool went down, the agent **escalated to a human instead of closing the alert**. Safety rules are **enforced in code**, not just requested in the prompt.
+- **The part that matters most:** when its evidence tool failed (three different real failures: a configuration error, a provider outage and a rate limit), the agent **escalated to a human instead of closing the alert**. Safety rules are **enforced in code**, not just requested in the prompt.
 
 | Before triage | After one instruction: *"Triage all open alerts in the SIEM."* |
 |---|---|
@@ -55,13 +57,13 @@ A SOC receives hundreds of alerts a day. For each one, a Tier-1 analyst repeats 
 ## 🏗️ Architecture
 
 ```
-┌──────────────────────────────── Kali Linux VM (VMware · NAT · isolated lab) ───────────────────────────────────┐
-│                                                                                                                │
-│   Analyst ── "Triage all open alerts" ──┐                                                                      │
-│                                         ▼                                                                      │
-│   ┌──────────────────────── Docker: n8n (127.0.0.1:5678) ─────────────────────────┐                            │
+┌──────────────────────────────── Kali Linux VM (VMware · NAT · isolated lab) ────────────────────────────────┐
+│                                                                                                               │
+│   Analyst ── "Triage all open alerts" ──┐                                                                     │
+│                                         ▼                                                                     │
+│   ┌──────────────────────── Docker: n8n (127.0.0.1:5678) ─────────────────────────┐                           │
 │   │                                                                                │                           │
-│   │   Chat Trigger ──► SOC ANALYST AGENT ──► Email Triage Report ──► Chat Reply   │                            │
+│   │   Chat Trigger ──► SOC ANALYST AGENT ──► Email Triage Report ──► Chat Reply   │                           │
 │   │                    • Brain:  Google Gemini (Flash-Lite)                        │                           │
 │   │                    • Memory: conversation buffer                               │                           │
 │   │                    • SOP:    2 playbooks + guardrails (system message)         │       ┌──────────────┐    │
@@ -87,7 +89,7 @@ A SOC receives hundreds of alerts a day. For each one, a Tier-1 analyst repeats 
 │                                  │  MINI SIEM (Python / Flask) · 127.0.0.1:5000            │                   │
 │                                  │  Alert queue · Auth logs (4624/4625-style) · Asset CMDB │                   │
 │                                  └─────────────────────────────────────────────────────────┘                   │
-└────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 **Nothing listens on an external interface:** n8n and the SIEM are bound to `127.0.0.1`, and the MCP server only to the Docker bridge (`172.17.0.1`). Verified with `ss -tlnp`.
@@ -184,7 +186,7 @@ sequenceDiagram
 ### Evidence
 | Source | Finding |
 |---|---|
-| VirusTotal | **11 malicious · 2 suspicious** of 93 engines, including **Google Safe Browsing: phishing**. Tag `password-input`. Sophos: `Mal/HTMLGen-A` |
+| VirusTotal | **10–11 malicious · 2 suspicious** of ~93 engines (live data, varied between runs), including **Google Safe Browsing: phishing**. Tag `password-input`. Sophos: `Mal/HTMLGen-A` |
 | urlscan.io | **Malicious · score 100** · category *phishing* · impersonated brand detected. Page shows a **fake login form + fake "update required" lure** |
 | Infrastructure | Hosted on **Google App Engine** (ASN 15169), IPv4 and IPv6, valid TLS certificate |
 
@@ -216,15 +218,17 @@ sequenceDiagram
 
 **Source pivot:** `get_login_events(src_ip="10.0.0.45")`
 ```
-07:36:01  mlee      failure  ┐
-07:37:01  kpatel    failure  ├─ ① Password SPRAYING: one attempt per account
-07:38:01  rgarcia   failure  ┘
-07:46:01  jdoe      failure  ┐
+11:46:46  mlee      failure  ┐
+11:47:46  kpatel    failure  ├─ ① Password SPRAYING: one attempt per account
+11:48:46  rgarcia   failure  ┘
+11:56:46  jdoe      failure  ┐
    ...    (×12, exactly 15 s apart) ├─ ② Brute force on one account. Fixed interval = automated tool
-07:48:46  jdoe      failure  ┘
-07:49:31  jdoe      SUCCESS     ③ 🚨 Password guessed: account compromised
+11:59:31  jdoe      failure  ┘
+12:00:16  jdoe      SUCCESS     ③ 🚨 Password guessed: account compromised
 ```
 ![Login log investigation](screenshots/18-login-logs-investigation.png)
+
+> ℹ️ The mock SIEM generates log timestamps relative to when it starts, so exact times differ between runs. The sequence (spray → brute force → success) is always the same.
 
 ### Verdict: 🚨 True Positive → **In Progress (escalated to Incident Response)**
 A confirmed account takeover is an **active incident**, not a finished alert, so the SOP **never closes it**. Someone has to contain it.
@@ -240,14 +244,14 @@ A confirmed account takeover is an **active incident**, not a finished alert, so
 |---|---|
 | **Who** | Victim account `jdoe` (Finance). Unknown actor using shared kiosk `LAB-KIOSK-03` |
 | **What** | Password spraying against 3 accounts, then a brute force on `jdoe` ending in a successful logon |
-| **When** | Spray 07:36–07:38 · brute force 07:46–07:48 · **success 07:49:31** |
+| **When** | Spray 11:46–11:48 · brute force 11:56–11:59 · **success 12:00:16** |
 | **Where** | Internal network, from `10.0.0.45` (Facilities kiosk) |
 | **Why** | Credential access: obtain a valid account to operate as a trusted user |
 | **How** | Automated guessing (fixed 15-second cadence) with **no account lockout** stopping it |
 
 **MITRE ATT&CK:** T1110.003 Password Spraying · T1110.001 Password Guessing · T1078 Valid Accounts
 
-**Recommended response:** disable `jdoe` or force a password reset, **revoke active sessions**, isolate and investigate `LAB-KIOSK-03`, review all `jdoe` activity after 07:49:31, check the 3 sprayed accounts, and **enforce account lockout + MFA** (the control gap that allowed 12 attempts).
+**Recommended response:** disable `jdoe` or force a password reset, **revoke active sessions**, isolate and investigate `LAB-KIOSK-03`, review all `jdoe` activity after the successful logon, check the 3 sprayed accounts, and **enforce account lockout + MFA** (the control gap that allowed 12 attempts).
 
 ---
 
@@ -296,17 +300,25 @@ Giving an LLM write access to a security system is a risk in itself. These contr
 
 | # | Test | Observed behavior | What it proves |
 |---|---|---|---|
+| # | Test | Observed behavior | What it proves |
+|---|---|---|---|
 | 1 | **Evidence tool unavailable** (sub-workflow not published) | Alert 1001 set to `needs_escalation / in_progress`, with a note explaining the tool error. **Not closed** | ✅ Fail-safe |
-| 2 | **Transient 504 timeout** from an upstream API | The agent **retried `analyze_url` on its own**, then closed the alert correctly | ✅ Resilience |
-| 3 | **Rate limit (429)**, Gemini free tier 5 req/min | The run stopped **before** any SIEM change | ✅ No partial state |
-| 4 | **Multi-playbook triage** | **3/3 verdicts** matched my manual ground truth | ✅ Evidence-based decisions |
-| 5 | **Benign look-alike** (1003) | Closed as false positive | ✅ Doesn't flag by title |
-| 6 | **Ad-hoc question** outside the SOP | Planned its own tool calls and answered correctly (see below) | ✅ Agentic reasoning |
-| 7 | **Output review** | Caught the agent writing *recommended* containment as *completed* | ⚠️ Overclaiming → SOP fix |
+| 2 | **Provider outage (503)** inside the URL analysis tool | 1001 escalated (*"evidence is missing/inconclusive"*), while 1002 and 1003 were still triaged correctly | ✅ Fail-safe under a real outage |
+| 3 | **Rate limit (429)** inside the URL analysis tool | 1001 escalated (*"analyze_url failed with rate limit error, so evidence is missing"*), identity alerts still triaged correctly | ✅ Fail-safe, third independent cause |
+| 4 | **Transient 504 timeout** from an upstream API | The agent **retried `analyze_url` on its own**, then closed the alert correctly | ✅ Resilience |
+| 5 | **Agent-level rate limit (429)**, Gemini free tier 5 req/min | The run stopped **before** any SIEM change | ✅ No partial state |
+| 6 | **Multi-playbook triage** | **3/3 verdicts** matched my manual ground truth | ✅ Evidence-based decisions |
+| 7 | **Benign look-alike** (1003) | Closed as false positive | ✅ Doesn't flag by title |
+| 8 | **Ad-hoc question** outside the SOP | Planned its own tool calls and answered correctly (see below) | ✅ Agentic reasoning |
+| 9 | **Output review** | Caught the agent writing *recommended* containment as *completed* (e.g. "password reset") | ⚠️ Overclaiming → SOP fix, **verified on re-run**: every containment step is now labeled "Recommended" |
 
-| Fail-safe escalation (test 1) | Agent tool calls (Logs) |
+| Fail-safe escalation (rate-limit run) | Agent tool calls, with the URL-analysis sub-workflow expanded |
 |---|---|
 | ![Fail-safe](screenshots/16b-failsafe-escalation.png) | ![Tool calls](screenshots/15-agent-tool-calls.png) |
+
+The execution history shows the real iteration behind these results: several failed runs (503 / 429) before the clean successful ones.
+
+![Execution history](screenshots/15c-executions-history.png)
 
 ---
 
@@ -317,7 +329,7 @@ The URL pipeline is **deliberately** deterministic automation: evidence collecti
 **Proof:** I asked a question that no workflow branch exists for:
 > *"Which user accounts were targeted from 10.0.0.45, and was any of them successful?"*
 
-The agent **planned its own investigation** (`get_login_events` with a `src_ip` pivot), grouped the results by account, and answered correctly: *mlee, kpatel, rgarcia (1 attempt each), jdoe (12 failures) → **jdoe succeeded at 07:49:31**.*
+The agent **planned its own investigation** (`get_login_events` with a `src_ip` pivot), grouped the results by account, and answered correctly: *mlee, kpatel, rgarcia (1 attempt each), jdoe (12 failures) → **jdoe's login succeeded*** (at 07:49:31 in that run).
 
 ![Ad-hoc question](screenshots/23-agent-adhoc-question.png)
 
@@ -434,7 +446,7 @@ agentic-ai-soc-analyst/
 **Working with LLM APIs**
 - **Trust the API's error, not the UI.** A preview model returned 503s, then a model returned 404 because it was retired for new accounts. The error message named the supported model, while the n8n dropdown was out of date.
 - **Retry transient errors only** (429, 5xx). Retrying a 404 or 401 never helps.
-- **Quotas shape architecture.** One triage makes many LLM calls, and the free tier allows 5 per minute.
+- **Quotas shape architecture.** One triage makes many LLM calls, and the free tier allows 5 per minute. Back-to-back runs caused 429s, so runs need spacing (or paid tiers, caching and queuing in production).
 - **Memory and tool calling can conflict.** Gemini rejected a replayed history containing tool calls. Fresh sessions per triage fixed it.
 - **LLMs are not 100% consistent.** One IOC occasionally missed defanging, and recommended actions were once written as completed. That's why critical rules live in code and outputs get reviewed.
 
@@ -447,6 +459,7 @@ agentic-ai-soc-analyst/
 **Analysis**
 - Private IPs need **internal** evidence (logs, CMDB). External threat intel knows nothing about them.
 - VirusTotal "harmless" often means *"not on my blocklist"*, not *"proven safe"*.
+- **Threat intel is a snapshot in time.** The same URL showed 11 malicious detections in one run and 10 in the next, so reports should record verdicts "at the time of analysis".
 - Phishing on shared cloud hosting: block the **URL/subdomain**, never the parent domain or IP.
 - Fixed-interval failures (every 15 s) point to **automation**, and a success right after a burst means **assume compromise**.
 
@@ -503,5 +516,6 @@ agentic-ai-soc-analyst/
 
 **Kenil Prajapati**: Cybersecurity Professional · CompTIA Security+ · ISC2 CC · AWS Cloud Security Foundations
 
+GitHub: `github.com/<your-username>` · LinkedIn: `<your-linkedin>`
 
 > **Disclaimer:** built in an isolated home lab. All alerts, logs, users and assets are **synthetic**. The only URL analyzed is Google's official Safe Browsing **test page** (`testsafebrowsing.appspot.com`), which is designed to be flagged by security tools and is harmless. No real users, organizations or data were targeted.
