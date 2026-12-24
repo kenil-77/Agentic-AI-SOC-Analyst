@@ -325,9 +325,10 @@ Giving an LLM write access to a security system is a risk in itself. These contr
 
 The execution history shows the real iteration behind these results: several failed runs (503 / 429) before the clean successful ones.
 
-![Execution history]
+**Execution History**
 
-<img width="404" height="62" alt="image" src="https://github.com/user-attachments/assets/0caf8219-2bb7-40d9-b12b-d51c1e9c3a07" />
+<img width="833" height="373" alt="Screenshot 2026-12-22 140630" src="https://github.com/user-attachments/assets/42f2a8ed-73d8-4459-a113-5b1d07463415" />
+
 
 ---
 
