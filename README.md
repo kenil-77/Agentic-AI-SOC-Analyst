@@ -173,8 +173,9 @@ sequenceDiagram
 **Tier-1 indicators before any tool:** a typosquatted sender (`micros0ft` with a zero), urgency plus a credential theme, a plain-HTTP link.
 
 ### Enrichment pipeline (`02 · URL Analysis`)
-![URL analysis workflow](<img width="625" height="269" alt="Screenshot 2026-12-22 141043" src="https://github.com/user-attachments/assets/a2c76616-299d-4b22-9e10-93942dc5a4bd" />
-)
+![URL analysis workflow]
+<img width="625" height="269" alt="Screenshot 2026-12-22 141043" src="https://github.com/user-attachments/assets/b1f9a8c0-ba13-42b1-9ba2-2a0add44b166" />
+
 
 | Stage | What it does | Design reason |
 |---|---|---|
@@ -191,9 +192,9 @@ sequenceDiagram
 | urlscan.io | **Malicious · score 100** · category *phishing* · impersonated brand detected. Page shows a **fake login form + fake "update required" lure** |
 | Infrastructure | Hosted on **Google App Engine** (ASN 15169), IPv4 and IPv6, valid TLS certificate |
 
-![VirusTotal stats](<img width="325" height="368" alt="8-vtreport" src="https://github.com/user-attachments/assets/e936a6de-9e3d-4b71-8156-cd999e396bb1" />
+--- VirusTotal stats ---
 
-)
+<img width="325" height="368" alt="8-vtreport" src="https://github.com/user-attachments/assets/e936a6de-9e3d-4b71-8156-cd999e396bb1"/>
 
 ### Verdict: ✅ True Positive → Closed
 > **Analyst judgment the agent followed:** the domain is **shared cloud hosting** (`appspot.com`). Blocking the parent domain or Google's IPs would break legitimate services, so the recommendation is to block the **specific URL/subdomain**. Also: **HTTPS ≠ safe** (valid certificate on a phishing page), and **IPs are weak IOCs** on cloud hosting (they changed between runs).
@@ -229,8 +230,8 @@ sequenceDiagram
 11:59:31  jdoe      failure  ┘
 12:00:16  jdoe      SUCCESS     ③ 🚨 Password guessed: account compromised
 ```
-![Login log investigation](<img width="860" height="151" alt="Screenshot 2026-12-22 141916" src="https://github.com/user-attachments/assets/238b29f3-d207-4eae-8c43-db5d47435e58" />
-)
+**Login log investigation**
+<img width="860" height="151" alt="Screenshot 2026-12-22 141916" src="https://github.com/user-attachments/assets/238b29f3-d207-4eae-8c43-db5d47435e58" />
 
 > ℹ️ The mock SIEM generates log timestamps relative to when it starts, so exact times differ between runs. The sequence (spray → brute force → success) is always the same.
 
@@ -318,14 +319,14 @@ Giving an LLM write access to a security system is a risk in itself. These contr
 
 | Fail-safe escalation (rate-limit run) | Agent tool calls, with the URL-analysis sub-workflow expanded |
 |---|---|
-| ![Fail-safe](<img width="1018" height="499" alt="Screenshot 2026-12-21 101552" src="https://github.com/user-attachments/assets/94ed28a9-439e-4e9e-9162-479d33a98e48" />
-) | ![Tool calls](<img width="1015" height="504" alt="Screenshot 2026-12-21 095923" src="https://github.com/user-attachments/assets/9527d0b9-d19d-4a7a-955e-a120463be41d" />
-) |
+| <img width="1018" height="499" alt="Screenshot 2026-12-21 101552" src="https://github.com/user-attachments/assets/94ed28a9-439e-4e9e-9162-479d33a98e48" />
+| <img width="1015" height="504" alt="Screenshot 2026-12-21 095923" src="https://github.com/user-attachments/assets/9527d0b9-d19d-4a7a-955e-a120463be41d" />
 
 The execution history shows the real iteration behind these results: several failed runs (503 / 429) before the clean successful ones.
 
-![Execution history](<img width="404" height="62" alt="image" src="https://github.com/user-attachments/assets/0caf8219-2bb7-40d9-b12b-d51c1e9c3a07" />
-)
+![Execution history]
+
+<img width="404" height="62" alt="image" src="https://github.com/user-attachments/assets/0caf8219-2bb7-40d9-b12b-d51c1e9c3a07" />
 
 ---
 
@@ -338,9 +339,8 @@ The URL pipeline is **deliberately** deterministic automation: evidence collecti
 
 The agent **planned its own investigation** (`get_login_events` with a `src_ip` pivot), grouped the results by account, and answered correctly: *mlee, kpatel, rgarcia (1 attempt each), jdoe (12 failures) → **jdoe's login succeeded*** (at 07:49:31 in that run).
 
-![Ad-hoc question](<img width="905" height="245" alt="Screenshot 2026-12-09 093200" src="https://github.com/user-attachments/assets/af8cc61c-6d9d-442b-b58d-91e55b4a998b" />
-
-)
+**Question: Which Alert is still openn ?**
+<img width="905" height="245" alt="Screenshot 2026-12-09 093200" src="https://github.com/user-attachments/assets/af8cc61c-6d9d-442b-b58d-91e55b4a998b" />
 
 | Level | Description | In this project |
 |---|---|---|
