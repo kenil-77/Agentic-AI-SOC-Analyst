@@ -22,7 +22,7 @@
 | Before triage | After one instruction: *"Triage all open alerts in the SIEM."* |
 |---|---|
 | <img width="856" height="187" alt="Screenshot 2026-12-22 142107" src="https://github.com/user-attachments/assets/37ef79cb-020b-44f5-b6ef-97c09f1e5fb0" /> | <img width="842" height="170" alt="Screenshot 2026-12-22 125645" src="https://github.com/user-attachments/assets/a8d7dab8-6470-4d9f-aa52-3b9229063744" />
- |
+
 
 ---
 
