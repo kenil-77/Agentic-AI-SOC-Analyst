@@ -196,6 +196,7 @@ sequenceDiagram
 
 <img width="325" height="368" alt="8-vtreport" src="https://github.com/user-attachments/assets/e936a6de-9e3d-4b71-8156-cd999e396bb1"/>
 
+
 ### Verdict: ✅ True Positive → Closed
 > **Analyst judgment the agent followed:** the domain is **shared cloud hosting** (`appspot.com`). Blocking the parent domain or Google's IPs would break legitimate services, so the recommendation is to block the **specific URL/subdomain**. Also: **HTTPS ≠ safe** (valid certificate on a phishing page), and **IPs are weak IOCs** on cloud hosting (they changed between runs).
 
@@ -232,6 +233,7 @@ sequenceDiagram
 ```
 **Login log investigation**
 <img width="860" height="151" alt="Screenshot 2026-12-22 141916" src="https://github.com/user-attachments/assets/238b29f3-d207-4eae-8c43-db5d47435e58" />
+
 
 > ℹ️ The mock SIEM generates log timestamps relative to when it starts, so exact times differ between runs. The sequence (spray → brute force → success) is always the same.
 
@@ -317,10 +319,9 @@ Giving an LLM write access to a security system is a risk in itself. These contr
 | 8 | **Ad-hoc question** outside the SOP | Planned its own tool calls and answered correctly (see below) | ✅ Agentic reasoning |
 | 9 | **Output review** | Caught the agent writing *recommended* containment as *completed* (e.g. "password reset") | ⚠️ Overclaiming → SOP fix, **verified on re-run**: every containment step is now labeled "Recommended" |
 
-| Fail-safe escalation (rate-limit run) | Agent tool calls, with the URL-analysis sub-workflow expanded |
+| Fail-safe escalation (503 outage run) | Agent tool calls, with the URL-analysis sub-workflow expanded |
 |---|---|
-| <img width="1018" height="499" alt="Screenshot 2026-12-21 101552" src="https://github.com/user-attachments/assets/94ed28a9-439e-4e9e-9162-479d33a98e48" />
-| <img width="1015" height="504" alt="Screenshot 2026-12-21 095923" src="https://github.com/user-attachments/assets/9527d0b9-d19d-4a7a-955e-a120463be41d" />
+| <img width="1018" height="499" alt="Screenshot 2026-12-21 101552" src="https://github.com/user-attachments/assets/94ed28a9-439e-4e9e-9162-479d33a98e48" /> | <img width="1015" height="504" alt="Screenshot 2026-12-21 095923" src="https://github.com/user-attachments/assets/9527d0b9-d19d-4a7a-955e-a120463be41d" />
 
 The execution history shows the real iteration behind these results: several failed runs (503 / 429) before the clean successful ones.
 
@@ -329,6 +330,7 @@ The execution history shows the real iteration behind these results: several fai
 <img width="404" height="62" alt="image" src="https://github.com/user-attachments/assets/0caf8219-2bb7-40d9-b12b-d51c1e9c3a07" />
 
 ---
+
 
 ## 🤖 Agentic, not just automation
 
